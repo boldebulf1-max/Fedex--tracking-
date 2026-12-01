@@ -1,0 +1,6 @@
+{
+  "name": "Fedex",
+  "description": "Express parcel shipping, real-time shipment tracking, and dispatch operations portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

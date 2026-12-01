@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'boldebulf1@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStatus(status) {
+      return status in [
+        'Shipment Created',
+        'Processing',
+        'In Transit',
+        'Arrived at Facility',
+        'Out for Delivery',
+        'Delivered'
+      ];
+    }
+
+    function shipmentKeys() {
+      return [
+        'packageId',
+        'trackingNumber',
+        'packageImage',
+        'packageDescription',
+        'packageWeight',
+        'shipmentDate',
+        'receiverName',
+        'receiverPhone',
+        'receiverAddress',
+        'receiverCity',
+        'receiverState',
+        'receiverPostalCode',
+        'currentStatus',
+        'currentLocation',
+        'estimatedDeliveryDate',
+        'deliveryInstructions',
+        'isDemo',
+        'events',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function shipmentMutableKeys() {
+      return [
+        'packageId',
+        'packageImage',
+        'packageDescription',
+        'packageWeight',
+        'shipmentDate',
+        'receiverName',
+        'receiverPhone',
+        'receiverAddress',
+        'receiverCity',
+        'receiverState',
+        'receiverPostalCode',
+        'currentStatus',
+        'currentLocation',
+        'estimatedDeliveryDate',
+        'deliveryInstructions',
+        'isDemo',
+        'events',
+        'updatedAt'
+      ];
+    }
+
+    function isValidShipment(data) {
+      return data.keys().hasAll(shipmentKeys())
+        && data.keys().hasOnly(shipmentKeys())
+        && data.packageId is string && data.packageId.size() >= 1 && data.packageId.size() <= 64
+        && data.trackingNumber is string && data.trackingNumber.size() >= 4 && data.trackingNumber.size() <= 40 && data.trackingNumber.matches('^[A-Z0-9_\\-]+$')
+        && data.packageImage is string && data.packageImage.size() <= 350000
+        && data.packageDescription is string && data.packageDescription.size() >= 1 && data.packageDescription.size() <= 400
+        && data.packageWeight is string && data.packageWeight.size() >= 1 && data.packageWeight.size() <= 40
+        && data.shipmentDate is string && data.shipmentDate.size() >= 4 && data.shipmentDate.size() <= 20
+        && data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 120
+        && data.receiverPhone is string && data.receiverPhone.size() >= 1 && data.receiverPhone.size() <= 40
+        && data.receiverAddress is string && data.receiverAddress.size() >= 1 && data.receiverAddress.size() <= 240
+        && data.receiverCity is string && data.receiverCity.size() >= 1 && data.receiverCity.size() <= 80
+        && data.receiverState is string && data.receiverState.size() >= 1 && data.receiverState.size() <= 40
+        && data.receiverPostalCode is string && data.receiverPostalCode.size() >= 1 && data.receiverPostalCode.size() <= 24
+        && data.currentStatus is string && isValidStatus(data.currentStatus)
+        && data.currentLocation is string && data.currentLocation.size() >= 1 && data.currentLocation.size() <= 140
+        && data.estimatedDeliveryDate is string && data.estimatedDeliveryDate.size() >= 4 && data.estimatedDeliveryDate.size() <= 20
+        && data.deliveryInstructions is string && data.deliveryInstructions.size() <= 400
+        && data.isDemo is bool
+        && data.events is list && data.events.size() <= 50
+        && (data.events.size() == 0 || (
+          data.events[0] is map
+          && data.events[0].status is string
+          && isValidStatus(data.events[0].status)
+          && data.events[0].location is string
+          && data.events[0].location.size() <= 140
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function liveVideoKeys() {
+      return ['url', 'embedUrl', 'streamType', 'title', 'location', 'description', 'updatedAt'];
+    }
+
+    function isValidLiveVideo(data) {
+      return data.keys().hasAll(liveVideoKeys())
+        && data.keys().hasOnly(liveVideoKeys())
+        && data.url is string && data.url.size() <= 500
+        && data.embedUrl is string && data.embedUrl.size() <= 500
+        && data.streamType in ['iframe', 'video', 'none']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.description is string && data.description.size() <= 320
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Public Tracking Collection (Masked PII only) ---
+    match /public_shipments/{trackingId} {
+      allow get: if isValidId(trackingId);
+      allow list: if isAdmin() || resource.data.isDemo == true;
+
+      allow create: if isAdmin()
+        && isValidId(trackingId)
+        && isValidShipment(incoming())
+        && incoming().trackingNumber == trackingId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(trackingId)
+        && isValidShipment(incoming())
+        && incoming().trackingNumber == trackingId
+        && incoming().trackingNumber == existing().trackingNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(shipmentMutableKeys());
+
+      allow delete: if isAdmin() && isValidId(trackingId);
+    }
+
+    // --- Private Admin Shipments Collection (Full Unmasked PII) ---
+    match /admin_shipments/{trackingId} {
+      allow get: if isAdmin() && isValidId(trackingId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(trackingId)
+        && isValidShipment(incoming())
+        && incoming().trackingNumber == trackingId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/public_shipments/$(trackingId));
+
+      allow update: if isAdmin()
+        && isValidId(trackingId)
+        && isValidShipment(incoming())
+        && incoming().trackingNumber == trackingId
+        && incoming().trackingNumber == existing().trackingNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(shipmentMutableKeys())
+        && existsAfter(/databases/$(database)/documents/public_shipments/$(trackingId));
+
+      allow delete: if isAdmin() && isValidId(trackingId);
+    }
+
+    // --- Live Video Configuration ---
+    match /site_settings/{settingId} {
+      allow get: if settingId == 'live_video';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && settingId == 'live_video'
+        && isValidLiveVideo(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // --- Authorized Admin Registry ---
+    match /admins/{uid} {
+      allow get: if isAdmin() && isValidId(uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(uid)
+        && incoming().keys().hasAll(['email', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'createdAt'])
+        && incoming().email is string
+        && incoming().email.size() >= 3
+        && incoming().email.size() <= 160
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // --- Connection Check Document ---
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

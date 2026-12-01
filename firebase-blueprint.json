@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "PublicShipment": {
+      "title": "PublicShipment",
+      "description": "Public-safe shipment tracking document with server/admin-masked recipient PII.",
+      "type": "object",
+      "properties": {
+        "packageId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "trackingNumber": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "packageImage": { "type": "string", "maxLength": 350000 },
+        "packageDescription": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "packageWeight": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "shipmentDate": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "receiverName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "receiverPhone": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "receiverAddress": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "receiverCity": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "receiverState": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "receiverPostalCode": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "currentStatus": {
+          "type": "string",
+          "enum": [
+            "Shipment Created",
+            "Processing",
+            "In Transit",
+            "Arrived at Facility",
+            "Out for Delivery",
+            "Delivered"
+          ]
+        },
+        "currentLocation": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "estimatedDeliveryDate": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "deliveryInstructions": { "type": "string", "maxLength": 400 },
+        "isDemo": { "type": "boolean" },
+        "events": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "packageId",
+        "trackingNumber",
+        "packageImage",
+        "packageDescription",
+        "packageWeight",
+        "shipmentDate",
+        "receiverName",
+        "receiverPhone",
+        "receiverAddress",
+        "receiverCity",
+        "receiverState",
+        "receiverPostalCode",
+        "currentStatus",
+        "currentLocation",
+        "estimatedDeliveryDate",
+        "deliveryInstructions",
+        "isDemo",
+        "events",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminShipment": {
+      "title": "AdminShipment",
+      "description": "Private full shipment record containing unmasked recipient PII accessible only to verified administrators.",
+      "type": "object",
+      "properties": {
+        "packageId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "trackingNumber": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "packageImage": { "type": "string", "maxLength": 350000 },
+        "packageDescription": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "packageWeight": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "shipmentDate": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "receiverName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "receiverPhone": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "receiverAddress": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "receiverCity": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "receiverState": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "receiverPostalCode": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "currentStatus": {
+          "type": "string",
+          "enum": [
+            "Shipment Created",
+            "Processing",
+            "In Transit",
+            "Arrived at Facility",
+            "Out for Delivery",
+            "Delivered"
+          ]
+        },
+        "currentLocation": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "estimatedDeliveryDate": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "deliveryInstructions": { "type": "string", "maxLength": 400 },
+        "isDemo": { "type": "boolean" },
+        "events": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "packageId",
+        "trackingNumber",
+        "packageImage",
+        "packageDescription",
+        "packageWeight",
+        "shipmentDate",
+        "receiverName",
+        "receiverPhone",
+        "receiverAddress",
+        "receiverCity",
+        "receiverState",
+        "receiverPostalCode",
+        "currentStatus",
+        "currentLocation",
+        "estimatedDeliveryDate",
+        "deliveryInstructions",
+        "isDemo",
+        "events",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiveVideoSetting": {
+      "title": "LiveVideoSetting",
+      "description": "Public live camera embed configuration managed by administrators.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "maxLength": 500 },
+        "embedUrl": { "type": "string", "maxLength": 500 },
+        "streamType": { "type": "string", "enum": ["iframe", "video", "none"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 320 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["url", "embedUrl", "streamType", "title", "location", "description", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator registry record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/public_shipments/{trackingId}": {
+      "schema": { "$ref": "#/entities/PublicShipment" },
+      "description": "Public tracking lookup collection indexed by tracking number with masked recipient PII."
+    },
+    "/admin_shipments/{trackingId}": {
+      "schema": { "$ref": "#/entities/AdminShipment" },
+      "description": "Private shipment collection with unmasked recipient PII accessible only to verified admins."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/LiveVideoSetting" },
+      "description": "Publicly readable live video stream configuration writable only by admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator user registry."
+    }
+  }
+}
